@@ -96,14 +96,44 @@ Build a full e-commerce website for the brand's own in-house cosmetics/derma pro
 
 | Requirement | Detail |
 |---|---|
-| Auth | Admin login, role-based (owner/staff) |
+| Auth | Admin login, role-based access (multiple roles — see 3.2.1) |
 | Product management | CRUD products: name, slug, price, stock, images, description, SEO fields (meta title/description), category, skin type |
 | Category management | CRUD categories with SEO fields |
 | Order management | View orders, update order status (processing/shipped/delivered/cancelled), update payment status |
 | Article management | CRUD blog articles |
 | Basic dashboard | Order count, revenue (simple), low-stock alerts |
 
-*Recommendation: use Filament (Laravel admin package) rather than building a custom admin from scratch — faster and less to maintain for a 20-product catalog.*
+*Recommendation: use Filament (Laravel admin package) rather than building a custom admin from scratch — faster and less to maintain for a 20-product catalog. Filament supports role/permission packages (e.g. `spatie/laravel-permission`) out of the box.*
+
+#### 3.2.1 Roles & permissions matrix
+
+Multiple admin users are expected — not just the brand owner. For example, Neo may manage products/content while someone else (e.g. a Skin Center staff member) handles day-to-day order fulfillment. Roles below define who can do what.
+
+| Role | Description | Typical user |
+|---|---|---|
+| **Owner/Super Admin** | Full access to everything, including user management | Neo / brand owner |
+| **Content Manager** | Manages products, categories, articles, SEO fields — no access to orders or financials | Content/social media person |
+| **Order Fulfillment** | Views and updates orders (status, shipping) — cannot edit products or pricing | Store/dispatch staff |
+| **Support Staff** | Read-only access to orders + customer info, for answering customer queries | Customer support / Skin Center reception |
+
+| Permission | Owner | Content Manager | Order Fulfillment | Support Staff |
+|---|---|---|---|---|
+| Manage products (create/edit/delete) | ✅ | ✅ | ❌ | ❌ |
+| Edit pricing & stock | ✅ | ❌ | ❌ | ❌ |
+| Manage categories | ✅ | ✅ | ❌ | ❌ |
+| Manage articles/blog | ✅ | ✅ | ❌ | ❌ |
+| View orders | ✅ | ❌ | ✅ | ✅ (read-only) |
+| Update order/payment status | ✅ | ❌ | ✅ | ❌ |
+| Issue refunds/cancellations | ✅ | ❌ | ❌ | ❌ |
+| View revenue/dashboard analytics | ✅ | ❌ | ❌ | ❌ |
+| Manage admin users & roles | ✅ | ❌ | ❌ | ❌ |
+| Edit site settings (shipping fee, payment config) | ✅ | ❌ | ❌ | ❌ |
+
+**Notes:**
+- Pricing changes and refunds are restricted to Owner only — these directly affect revenue and are the highest-risk actions to delegate.
+- Content Manager can edit SEO fields (meta titles/descriptions) since this overlaps with their content responsibilities.
+- This matrix is a v1 starting point — roles can be split further later (e.g. a dedicated "SEO Editor" role) if the team grows, but for a 20-product store with a small team, 4 roles is enough to avoid over-engineering permissions.
+- All admin actions (status changes, edits, deletions) should be logged with user + timestamp (simple activity log) for accountability, since multiple people will have write access.
 
 ---
 
@@ -134,6 +164,8 @@ Build a full e-commerce website for the brand's own in-house cosmetics/derma pro
 | **OrderItem** | order_id, product_id, product_name (snapshot), price (snapshot), quantity, line_total |
 | **Article** | title, slug, body, meta_title, meta_description, published_at |
 | **Review** (v1.1) | product_id, customer_name, rating, comment, approved |
+| **User** (admin) | name, email, password, role (owner / content_manager / order_fulfillment / support_staff) |
+| **ActivityLog** | user_id, action, subject_type, subject_id, created_at — audit trail for multi-admin accountability |
 
 *(Full migrations already scaffolded — see project repo.)*
 
